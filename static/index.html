@@ -475,14 +475,49 @@ function msg(text, cls) {
 }
 
 function showGameOver(r) {
+  const eff = (r.real_score * 100).toFixed(1);
+  const effCls = r.real_score >= 0.7 ? 'green' : r.real_score >= 0.4 ? 'yellow' : 'red';
   document.getElementById('go-rows').innerHTML = `
     <div style="text-align:left; gap:15px; display:flex; flex-direction:column; font-family:monospace; font-size: 1.2rem;">
       <div>LAND_ZONE: CRATER ${r.landed_at + 1}</div>
       <div>CRATER_VAL: <span class="${sc(r.crater_score)}">${r.crater_score}</span></div>
       <div>E_BONUS: +${r.energy_bonus}</div>
       <div style="border-top:2px solid var(--accent); padding-top:15px; font-weight:bold; font-size: 1.5rem;">FINAL_SCORE: ${r.final_score}</div>
+      <div style="font-size:1.4rem;">MISSION_EFFICIENCY: <span class="${effCls}" style="font-weight:bold;">${eff}%</span></div>
+      <div id="ai-row" style="opacity:0.5;">AI_BENCHMARK: computing...</div>
+      <div id="gamspy-row" style="opacity:0.5;">GAMSPY_OPTIMAL: computing...</div>
     </div>`;
   document.getElementById('gameover').classList.add('show');
+
+  api('/api/ai_scores', { game_id: gameId }).then(data => {
+    if (data.ai_real_score !== undefined) {
+      const aiEff = (data.ai_real_score * 100).toFixed(1);
+      const delta = (r.real_score - data.ai_real_score) * 100;
+      const sign = delta >= 0 ? '+' : '';
+      const cls = delta >= 0 ? 'green' : 'red';
+      document.getElementById('ai-row').style.opacity = '1';
+      document.getElementById('ai-row').innerHTML =
+        `AI_BENCHMARK: ${aiEff}% <span class="${cls}">(you: ${sign}${delta.toFixed(1)}%)</span>`;
+    } else {
+      document.getElementById('ai-row').style.opacity = '0.5';
+      document.getElementById('ai-row').textContent = `AI_BENCHMARK: unavailable`;
+    }
+
+    if (data.gamspy_real_score !== undefined) {
+      const gsEff = (data.gamspy_real_score * 100).toFixed(1);
+      document.getElementById('gamspy-row').style.opacity = '1';
+      document.getElementById('gamspy-row').textContent =
+        `GAMSPY_OPTIMAL: ${gsEff}% (${Math.round(data.gamspy_score)} pts)`;
+    } else {
+      document.getElementById('gamspy-row').style.opacity = '0.5';
+      document.getElementById('gamspy-row').textContent = `GAMSPY_OPTIMAL: unavailable`;
+    }
+  }).catch(() => {
+    document.getElementById('ai-row').style.opacity = '0.5';
+    document.getElementById('ai-row').textContent = 'AI_BENCHMARK: error';
+    document.getElementById('gamspy-row').style.opacity = '0.5';
+    document.getElementById('gamspy-row').textContent = 'GAMSPY_OPTIMAL: error';
+  });
 }
 
 (function() {

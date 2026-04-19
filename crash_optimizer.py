@@ -1,4 +1,5 @@
 import math
+import os
 import random
 from typing import Optional
 
@@ -46,6 +47,9 @@ class CrashOptimizer:
         self.energy_gain_interval = energy_gain_interval
         self.energy_gain_chance = energy_gain_chance
 
+        if seed is None:
+            seed = int.from_bytes(os.urandom(4), 'little')
+        self.seed = seed
         self._rng = random.Random(seed)
 
         # Derive mean, range, and bonus from the seed when not explicitly provided.
@@ -78,6 +82,10 @@ class CrashOptimizer:
         self.game_over: bool = False
         self.final_score: Optional[int] = None
         self._landed_at: Optional[int] = None
+
+    @property
+    def craters(self) -> list[int]:
+        return list(self._craters)
 
     # ── Observation ──────────────────────────────────────────────────────────
 
