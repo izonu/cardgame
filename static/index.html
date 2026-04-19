@@ -155,13 +155,18 @@ header {
 .cshape {
   width: 200px; height: 60px; border-radius: 50%;
   background: radial-gradient(ellipse at 50% 30%, #2a1005, #120502);
-  border: 4px solid var(--crater-rim);
+  border: 4px solid var(--accent);
   box-shadow: inset 0 8px 25px rgba(0,0,0,0.9), 0 10px 30px rgba(0,0,0,0.4);
 }
 .cindex { position: absolute; left: -40px; top: 50%; transform: translateY(-50%); font-size: 0.9rem; color: var(--dim); font-weight: bold; }
 
-.citem.current .cshape { width: 260px; height: 80px; border-color: var(--crater-cur); box-shadow: 0 0 60px rgba(255,102,0,0.4), inset 0 8px 25px rgba(0,0,0,0.9); }
+.citem.current .cshape { width: 260px; height: 80px; border-color: var(--accent); box-shadow: 0 0 60px rgba(255,102,0,0.4), inset 0 8px 25px rgba(0,0,0,0.9); }
 .citem.current .cscore { font-size: 2.5rem; text-shadow: 0 0 30px currentColor; }
+
+/* score colours */
+.sg { color: var(--green); text-shadow: 0 0 8px var(--green); }
+.sy { color: var(--yellow); text-shadow: 0 0 8px var(--yellow); }
+.sr { color: var(--red);    text-shadow: 0 0 6px var(--red); }
 
 #controls {
   flex-shrink: 0;
@@ -184,7 +189,17 @@ header {
 .btn.r { border-color: var(--red); color: var(--red); }
 .btn.r:hover:not(:disabled) { background: var(--red); color: #fff; }
 
+.sep { width: 1px; height: 30px; background: rgba(255,60,0,0.2); margin: 0 2px; }
+
 .ninput { background: rgba(255,60,0,0.1); border: 2px solid var(--accent); color: #fff; padding: 12px; width: 70px; text-align: center; font-family: inherit; font-size: 1.2rem; transform: skewX(-10deg); }
+
+#msg {
+  text-align:center; margin-top:20px; height:24px; font-weight:bold; letter-spacing:2px; text-transform:uppercase;
+  transition: color .25s;
+}
+#msg.e { color: var(--red); }
+#msg.s { color: var(--green); }
+#msg.i { color: var(--accent); }
 
 #start, #gameover { position: fixed; inset: 0; z-index: 2500; background: rgba(0,0,0,0.99); display: flex; align-items: center; justify-content: center; }
 #gameover { display: none; }
@@ -194,10 +209,6 @@ header {
 .stitle { font-size: 4rem; color: var(--accent); margin-bottom: 25px; font-weight: 900; font-style: italic; text-shadow: 0 0 30px var(--accent); }
 .launch-btn, .replay-btn { width: 100%; padding: 22px; background: var(--accent); color: white; border: none; font-weight: 900; font-size: 1.6rem; cursor: pointer; text-transform: uppercase; transition: 0.3s; }
 
-.sg { color: var(--green); text-shadow: 0 0 10px var(--green); }
-.sy { color: var(--yellow); text-shadow: 0 0 10px var(--yellow); }
-.sr { color: var(--red); text-shadow: 0 0 10px var(--red); }
-
 .shake-anim { animation: screen-shake 0.4s both; }
 @keyframes screen-shake {
   0% { transform: translate(0,0); }
@@ -205,6 +216,16 @@ header {
   50% { transform: translate(-5px,5px); }
   75% { transform: translate(5px,5px); }
   100% { transform: translate(0,0); }
+}
+
+/* Mountain pulse */
+.at-mountain-pulse {
+  animation: mtn-pulse 2s infinite;
+}
+@keyframes mtn-pulse {
+  0% { border-top-color: var(--accent); }
+  50% { border-top-color: var(--red); }
+  100% { border-top-color: var(--accent); }
 }
 </style>
 </head>
@@ -218,9 +239,25 @@ header {
   <div class="scard">
     <div style="font-size: 5rem; margin-bottom: 20px; animation: ship-shake 0.2s infinite;">🚀</div>
     <div class="stitle">CRASH OPTIMIZER</div>
-    <div style="margin-bottom: 40px;">
-      <div style="font-size: 0.8rem; color: var(--dim); text-transform: uppercase; margin-bottom: 10px;">Mission Seed</div>
-      <input id="cfg-seed" type="number" placeholder="RANDOM_SEED" class="ninput" style="width: 250px;">
+    <div style="margin-bottom: 40px; display: flex; flex-direction: column; gap: 15px; align-items: center;">
+      <div style="display: flex; gap: 20px;">
+        <div>
+          <div style="font-size: 0.6rem; color: var(--dim); text-transform: uppercase; margin-bottom: 5px;">Craters</div>
+          <input id="cfg-craters" type="number" value="50" class="ninput">
+        </div>
+        <div>
+          <div style="font-size: 0.6rem; color: var(--dim); text-transform: uppercase; margin-bottom: 5px;">Max E</div>
+          <input id="cfg-maxe" type="number" value="5" class="ninput">
+        </div>
+        <div>
+          <div style="font-size: 0.6rem; color: var(--dim); text-transform: uppercase; margin-bottom: 5px;">Start E</div>
+          <input id="cfg-starte" type="number" value="1" class="ninput">
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 0.6rem; color: var(--dim); text-transform: uppercase; margin-bottom: 5px;">Mission Seed</div>
+        <input id="cfg-seed" type="number" placeholder="RANDOM_SEED" class="ninput" style="width: 250px;">
+      </div>
     </div>
     <button class="launch-btn" onclick="startStory()">⚡ INITIALIZE REBOOT</button>
   </div>
@@ -263,11 +300,11 @@ header {
     <div class="ctrl-row">
       <button class="btn" id="btn-skip" onclick="doSkip()">⏩ Descent Deeper</button>
       <button class="btn g" id="btn-land" onclick="doLand()">🔥 EMERGENCY LANDING</button>
-      <div style="width:2px; height:50px; background:rgba(255,60,0,0.2);"></div>
+      <div class="sep"></div>
       <button class="btn r" id="btn-back" onclick="doBack()">↩ REVERSE THRUST</button>
       <input class="ninput" id="back-n" type="number" value="1" min="1" max="10">
     </div>
-    <div id="msg" style="text-align:center; margin-top:20px; height:24px; font-weight:bold; letter-spacing:2px; text-transform:uppercase;"></div>
+    <div id="msg"></div>
   </div>
 </div>
 
@@ -305,13 +342,31 @@ function nextStoryLine() {
 
 async function api(path, body) {
   const r = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  if (!r.ok) {
+    const err = await r.json();
+    throw new Error(err.error || 'API Error');
+  }
   return await r.json();
 }
 
 async function startGame() {
-  const seed = document.getElementById('cfg-seed').value ? +document.getElementById('cfg-seed').value : null;
-  const d = await api('/api/new', { num_craters: 50, max_energy: 5, starting_energy: 1, seed });
-  gameId = d.game_id; state = d.state; totalCraters = state.total_craters; updateUI();
+  const craters = +document.getElementById('cfg-craters').value || 50;
+  const maxE    = +document.getElementById('cfg-maxe').value    || 5;
+  const startE  = Math.min(+document.getElementById('cfg-starte').value || 1, maxE);
+  const seedRaw = document.getElementById('cfg-seed').value;
+  const seed    = seedRaw ? +seedRaw : null;
+  
+  try {
+    const d = await api('/api/new', { num_craters: craters, max_energy: maxE, starting_energy: startE, seed });
+    gameId = d.game_id;
+    state  = d.state;
+    totalCraters  = craters;
+    document.getElementById('start').style.display = 'none';
+    updateUI();
+  } catch(e) { 
+    alert('Error: ' + e.message); 
+    document.getElementById('start').style.display = 'flex';
+  }
 }
 
 function resetToStart() {
@@ -320,13 +375,17 @@ function resetToStart() {
   gameId = null; state = null;
 }
 
+function sc(s) { return s >= 700 ? 'sg' : s >= 400 ? 'sy' : 'sr'; }
+
 function updateUI() {
   if (!state) return;
   const pos = state.position, score = state.current_crater_score, energy = state.energy;
+  const atMtn = state.at_mountain;
+
   document.getElementById('hud-pos').textContent = `${pos+1}/${totalCraters}`;
   const hs = document.getElementById('hud-score');
-  hs.textContent = score || '—';
-  hs.className = 'hud-val ' + (score >= 700 ? 'sg' : score >= 400 ? 'sy' : 'sr');
+  hs.textContent = atMtn ? 'MTN' : (score || '—');
+  hs.className = 'hud-val ' + (atMtn ? 'sr' : sc(score));
 
   const bar = document.getElementById('e-bar'); bar.innerHTML = '';
   for (let i = 0; i < state.max_energy; i++) {
@@ -336,8 +395,15 @@ function updateUI() {
 
   const fire = document.getElementById('meteor-fire');
   const fireIntensity = Math.floor(pos/5);
-  fire.style.setProperty('--fire-opacity', 0.6 + (fireIntensity * 0.08));
-  fire.style.setProperty('--fire-scale', 1.2 + (fireIntensity * 0.15));
+  fire.style.opacity = 0.6 + (fireIntensity * 0.08);
+  fire.style.transform = `translateX(-50%) scale(${1.2 + (fireIntensity * 0.15)})`;
+
+  // Buttons
+  document.getElementById('btn-skip').disabled = atMtn;
+  document.getElementById('btn-land').disabled = atMtn;
+  document.getElementById('btn-back').disabled = pos < 1;
+
+  document.getElementById('controls').className = atMtn ? 'ctrl-row at-mountain-pulse' : 'ctrl-row';
 
   document.getElementById('mars-side').style.transform = `rotate(${pos * 2.5}deg)`;
   renderTrack(pos);
@@ -348,14 +414,22 @@ function renderTrack(pos) {
   const history = state.skipped_history || [];
   for (let i = 0; i < totalCraters; i++) {
     const el = document.createElement('div');
-    el.className = 'citem ' + (i < pos ? 'past' : (i===pos ? 'current' : 'future'));
-    let s = (i < pos ? history[i] : (i===pos ? state.current_crater_score : '?'));
-    el.innerHTML = `<div class="cscore ${s >= 700 ? 'sg' : s >= 400 ? 'sy' : 'sr'}">${s}</div><div class="cshape"></div><div class="cindex">LOC_${(i+1).toString().padStart(2,'0')}</div>`;
+    const isCurrent = (i === pos && !state.at_mountain);
+    el.className = 'citem ' + (i < pos ? 'past' : (isCurrent ? 'current' : 'future'));
+    
+    let s = '?';
+    if (i < pos) s = history[i];
+    else if (isCurrent) s = state.current_crater_score;
+    
+    el.innerHTML = `<div class="cscore ${s !== '?' ? sc(s) : ''}">${s}</div><div class="cshape"></div><div class="cindex">LOC_${(i+1).toString().padStart(2,'0')}</div>`;
     track.appendChild(el);
   }
-  const mtn = document.createElement('div'); mtn.className = 'citem';
-  mtn.innerHTML = `<div class="cscore sr">OBJ_MTN</div><div class="cshape" style="background:#444;"></div>`;
+  
+  const mtn = document.createElement('div'); 
+  mtn.className = 'citem ' + (state.at_mountain ? 'current' : 'future');
+  mtn.innerHTML = `<div class="cscore sr">MTN</div><div class="cshape" style="background:#444;"></div><div class="cindex">MTN</div>`;
   track.appendChild(mtn);
+  
   scrollTrack(pos);
 }
 
@@ -365,27 +439,45 @@ function scrollTrack(pos) {
 }
 
 async function doSkip() {
-  shake();
-  const d = await api('/api/skip', { game_id: gameId });
-  state = d.state; updateUI();
-  if (d.result.energy_gained) msg('⚡ ENERGY REPLENISHED', 'sg');
+  try {
+    shake();
+    const d = await api('/api/skip', { game_id: gameId });
+    state = d.state;
+    if (d.result.energy_gained) msg('⚡ ENERGY REPLENISHED', 's');
+    else if (d.result.at_mountain) msg('⛰  MOUNTAIN REACHED - LAND OR BACK', 'i');
+    else msg(`DESCENDING TO CRATER ${d.result.new_position + 1}`, 'i');
+    updateUI();
+  } catch(e) { msg(e.message, 'e'); }
 }
 
 function shake() { document.body.classList.add('shake-anim'); setTimeout(() => document.body.classList.remove('shake-anim'), 400); }
 
-async function doLand() { const d = await api('/api/land', { game_id: gameId }); showGameOver(d.result); }
-async function doBack() {
-  const n = +document.getElementById('back-n').value;
-  const d = await api('/api/back', { game_id: gameId, n }); showGameOver(d.result);
+async function doLand() {
+  try {
+    const d = await api('/api/land', { game_id: gameId });
+    showGameOver(d.result);
+  } catch(e) { msg(e.message, 'e'); }
 }
 
-function msg(text, cls) { const el = document.getElementById('msg'); el.textContent = text; el.className = cls; }
+async function doBack() {
+  const n = parseInt(document.getElementById('back-n').value) || 1;
+  try {
+    const d = await api('/api/back', { game_id: gameId, n });
+    showGameOver(d.result);
+  } catch(e) { msg(e.message, 'e'); }
+}
+
+function msg(text, cls) { 
+  const el = document.getElementById('msg'); 
+  el.textContent = text; 
+  el.className = cls; 
+}
 
 function showGameOver(r) {
   document.getElementById('go-rows').innerHTML = `
     <div style="text-align:left; gap:15px; display:flex; flex-direction:column; font-family:monospace; font-size: 1.2rem;">
       <div>LAND_ZONE: CRATER ${r.landed_at + 1}</div>
-      <div>CRATER_VAL: <span class="${r.crater_score >= 700 ? 'sg' : 'sy'}">${r.crater_score}</span></div>
+      <div>CRATER_VAL: <span class="${sc(r.crater_score)}">${r.crater_score}</span></div>
       <div>E_BONUS: +${r.energy_bonus}</div>
       <div style="border-top:2px solid var(--accent); padding-top:15px; font-weight:bold; font-size: 1.5rem;">FINAL_SCORE: ${r.final_score}</div>
     </div>`;
@@ -401,6 +493,14 @@ function showGameOver(r) {
     sf.appendChild(s);
   }
 })();
+
+document.addEventListener('keydown', e => {
+  if (!gameId || document.getElementById('start').style.display !== 'none') return;
+  if (['INPUT'].includes(e.target.tagName)) return;
+  if (e.key === 's') doSkip();
+  if (e.key === 'l') doLand();
+  if (e.key === 'b') doBack();
+});
 </script>
 </body>
 </html>
