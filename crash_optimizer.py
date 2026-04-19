@@ -42,6 +42,7 @@ class CrashOptimizer:
 
         self.num_craters = num_craters
         self.max_energy = max_energy
+        self.starting_energy = starting_energy
         self.energy_gain_interval = energy_gain_interval
         self.energy_gain_chance = energy_gain_chance
 
