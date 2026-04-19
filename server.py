@@ -58,19 +58,6 @@ def land():
         return jsonify({"error": str(e)}), 400
 
 
-@app.route("/api/radar", methods=["POST"])
-def radar():
-    game, err = _get_game()
-    if err:
-        return err
-    n = (request.json or {}).get("n", 1)
-    try:
-        result = game.radar(n)
-        return jsonify({"result": result, "state": game.view()})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
-
-
 @app.route("/api/back", methods=["POST"])
 def back():
     game, err = _get_game()

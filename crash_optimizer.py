@@ -9,8 +9,8 @@ class CrashOptimizer:
 
     You command a spaceship forced to land on Mars. A sequence of craters lies
     ahead before the impassable mountain. Each crater has a landing score. You
-    can skip craters, peek ahead with radar, or burn energy to fly back to a
-    crater you already passed. The game ends when you land or hit the mountain.
+    can skip craters or burn energy to fly back to a crater you already passed.
+    The game ends when you land or hit the mountain.
 
     Energy rules
     ------------
@@ -18,7 +18,6 @@ class CrashOptimizer:
     - Every `energy_gain_interval` craters skipped, there is an
       `energy_gain_chance` probability of gaining 1 energy (capped at max).
     - Spending energy:
-        radar(n)          — peek at the next n crater scores,   costs n energy
         land_backwards(n) — fly back n craters and land there,  costs n energy
     - On landing, each remaining energy unit adds `energy_bonus_per_unit` to
       your final score.
@@ -175,32 +174,6 @@ class CrashOptimizer:
             else self._MOUNTAIN_CRATER_SCORE
         )
         return self._resolve_landing(self.position, crater_score)
-
-    def radar(self, n: int) -> dict:
-        """
-        Spend n energy to peek at the scores of the next n craters ahead.
-
-        Returns a mapping of {position: score} for up to n craters.
-        If there are fewer than n craters before the mountain, only the
-        available ones are returned.
-
-        Raises ValueError if n < 1 or energy is insufficient.
-        """
-        self._require_active()
-        self._validate_positive_int(n, "n")
-        self._spend_energy(n)
-
-        start = self.position + 1
-        end = min(start + n, self.num_craters)
-        lookahead = {pos: self._craters[pos] for pos in range(start, end)}
-
-        return {
-            "lookahead":        lookahead,
-            "craters_revealed": len(lookahead),
-            "reached_mountain": end < start + n,
-            "energy_spent":     n,
-            "energy_remaining": self.energy,
-        }
 
     def land_backwards(self, n: int) -> dict:
         """

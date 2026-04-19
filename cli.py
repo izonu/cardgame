@@ -79,7 +79,6 @@ def _print_help() -> None:
     cmds = [
         ("s / skip",        "Skip this crater and move forward"),
         ("l / land",        "Land here (ends game)"),
-        ("r N / radar N",   "Peek at next N craters  [costs N energy]"),
         ("b N / back N",    "Fly back N craters & land [costs N energy]"),
         ("h / history",     "Show scores of craters you've passed"),
         ("? / help",        "Show this help"),
@@ -162,29 +161,6 @@ def run(game: CrashOptimizer) -> None:
         # ── land ─────────────────────────────────────────────────────────────
         elif cmd in ("l", "land"):
             _print_result(game.land())
-
-        # ── radar ─────────────────────────────────────────────────────────────
-        elif cmd in ("r", "radar"):
-            if not args or not args[0].isdigit():
-                print(red("  Usage: radar N"))
-                continue
-            n = int(args[0])
-            try:
-                r = game.radar(n)
-            except ValueError as e:
-                print(red(f"  {e}"))
-                continue
-            print()
-            if r["craters_revealed"] == 0:
-                print(yellow("  Nothing ahead — the mountain is right there."))
-            else:
-                print(f"  Radar sweep ({r['craters_revealed']} crater(s)):")
-                for pos, sc in r["lookahead"].items():
-                    print(f"    Crater {pos + 1} : {bold(_score_colour(sc))}")
-                if r["reached_mountain"]:
-                    print(yellow(f"    … then the mountain."))
-            print(f"  Energy remaining: {r['energy_remaining']}")
-            print()
 
         # ── land backwards ────────────────────────────────────────────────────
         elif cmd in ("b", "back"):

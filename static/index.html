@@ -222,12 +222,6 @@ header {
 }
 .citem.future .cscore { color: var(--dim); }
 
-/* radar-revealed */
-.citem.revealed .cshape {
-  border-color: rgba(74,143,255,.6);
-  box-shadow: 0 0 10px rgba(74,143,255,.25), inset 0 3px 7px rgba(0,0,0,.85);
-}
-
 /* score colours */
 .sg { color: var(--green); text-shadow: 0 0 8px var(--green); }
 .sy { color: var(--yellow); text-shadow: 0 0 8px var(--yellow); }
@@ -285,7 +279,7 @@ header {
 }
 .ninput:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 7px rgba(74,143,255,.3); }
 
-/* message + radar */
+/* message */
 #msg {
   margin-top: 6px; min-height: 18px;
   font-size: .78rem; transition: color .25s;
@@ -293,17 +287,6 @@ header {
 #msg.e { color: var(--red); }
 #msg.s { color: var(--green); }
 #msg.i { color: var(--accent); }
-
-#radar-out {
-  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 5px;
-}
-.rchip {
-  font-size: .72rem; padding: 2px 8px;
-  border: 1px solid rgba(74,143,255,.4); border-radius: 3px;
-  background: rgba(74,143,255,.06);
-  animation: pop .25s ease;
-}
-@keyframes pop { from { opacity:0; transform: scale(.8); } to { opacity:1; transform: none; } }
 
 /* ── Start screen ──────────────────────────────────────────────────────── */
 #start {
@@ -509,14 +492,10 @@ header {
       <button class="btn"  id="btn-skip"  onclick="doSkip()">⏩ Skip</button>
       <button class="btn g" id="btn-land" onclick="doLand()">🛬 Land</button>
       <div class="sep"></div>
-      <button class="btn"  id="btn-radar" onclick="doRadar()">📡 Radar</button>
-      <input  class="ninput" id="radar-n" type="number" value="1" min="1" max="10">
-      <div class="sep"></div>
       <button class="btn r" id="btn-back" onclick="doBack()">↩ Fly Back</button>
       <input  class="ninput" id="back-n"  type="number" value="1" min="1" max="10">
     </div>
     <div id="msg"></div>
-    <div id="radar-out"></div>
   </div>
 </div>
 
@@ -549,7 +528,6 @@ header {
 // ── State ──────────────────────────────────────────────────────────────────
 let gameId = null;
 let state  = null;
-let radarRevealed = {};     // position -> score
 let totalCraters = 50;
 const CW = 76;              // crater item width in px (must match --cw)
 
@@ -577,7 +555,6 @@ async function startGame() {
     const d = await api('/api/new', { num_craters: craters, max_energy: maxE, starting_energy: startE, seed });
     gameId = d.game_id;
     state  = d.state;
-    radarRevealed = {};
     totalCraters  = craters;
     document.getElementById('start').style.display = 'none';
     updateUI();
@@ -616,10 +593,9 @@ function updateUI() {
   }
 
   // Buttons
-  document.getElementById('btn-skip').disabled  = atMtn;
-  document.getElementById('btn-land').disabled  = false;
-  document.getElementById('btn-radar').disabled = energy < 1;
-  document.getElementById('btn-back').disabled  = pos < 1;
+  document.getElementById('btn-skip').disabled = atMtn;
+  document.getElementById('btn-land').disabled = false;
+  document.getElementById('btn-back').disabled = pos < 1;
 
   // Controls border pulse at mountain
   document.getElementById('controls').className = atMtn ? 'at-mountain-pulse' : '';
@@ -646,10 +622,6 @@ function renderTrack(pos) {
       cls += 'current';
       const s = state.current_crater_score;
       scoreHtml = `<div class="cscore ${sc(s)}">${s}</div>`;
-    } else if (radarRevealed[i] !== undefined) {
-      cls += 'future revealed';
-      const s = radarRevealed[i];
-      scoreHtml = `<div class="cscore ${sc(s)}" style="opacity:.8">${s}</div>`;
     } else {
       cls += 'future';
       scoreHtml = `<div class="cscore">?</div>`;
@@ -712,11 +684,8 @@ function msg(text, type = '') {
   el.textContent = text; el.className = type;
 }
 
-function clearRadar() { document.getElementById('radar-out').innerHTML = ''; }
-
 // ── Actions ────────────────────────────────────────────────────────────────
 async function doSkip() {
-  clearRadar();
   try {
     const d = await api('/api/skip', { game_id: gameId });
     state = d.state;
@@ -728,40 +697,14 @@ async function doSkip() {
 }
 
 async function doLand() {
-  clearRadar();
   try {
     const d = await api('/api/land', { game_id: gameId });
     showGameOver(d.result);
   } catch(e) { msg(e.message, 'e'); }
 }
 
-async function doRadar() {
-  const n = parseInt(document.getElementById('radar-n').value) || 1;
-  try {
-    const d = await api('/api/radar', { game_id: gameId, n });
-    state = d.state;
-    for (const [p, s] of Object.entries(d.result.lookahead))
-      radarRevealed[+p] = s;
-    const out = document.getElementById('radar-out');
-    out.innerHTML = '';
-    const entries = Object.entries(d.result.lookahead);
-    if (!entries.length) { msg('Nothing revealed — mountain is next.', 'i'); }
-    else {
-      msg(`📡 Radar: ${entries.length} crater(s) revealed`, 'i');
-      for (const [p, s] of entries) {
-        const chip = document.createElement('div');
-        chip.className = `rchip ${sc(s)}`;
-        chip.textContent = `C${+p+1}: ${s}`;
-        out.appendChild(chip);
-      }
-    }
-    updateUI();
-  } catch(e) { msg(e.message, 'e'); }
-}
-
 async function doBack() {
   const n = parseInt(document.getElementById('back-n').value) || 1;
-  clearRadar();
   try {
     const d = await api('/api/back', { game_id: gameId, n });
     showGameOver(d.result);
@@ -812,7 +755,6 @@ document.addEventListener('keydown', e => {
   if (['INPUT'].includes(e.target.tagName)) return;
   if (e.key === 's') doSkip();
   if (e.key === 'l') doLand();
-  if (e.key === 'r') doRadar();
   if (e.key === 'b') doBack();
 });
 </script>
