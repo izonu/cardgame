@@ -89,7 +89,7 @@ def _print_help() -> None:
     print()
 
 
-def _print_result(result: dict) -> None:
+def _print_result(result: dict, game: CrashOptimizer) -> None:
     print()
     print(bold(white("  ╔══════════════════════════════╗")))
     print(bold(white("  ║        MISSION COMPLETE      ║")))
@@ -109,6 +109,20 @@ def _print_result(result: dict) -> None:
     print(f"  {'─' * 36}")
     print(f"  Final score      : {bold(white(str(total)))}  /  {max_score}")
     print(f"  Real score       : {bold(green(f'{real_pct:.1f}%'))}")
+
+    print(dim("  Calculating gamspy optimal solution..."))
+    try:
+        from gamspy_solver import solve_optimal_score
+        g_score = solve_optimal_score(
+            craters=game._craters,
+            starting_energy=game.starting_energy,
+            max_energy=game.max_energy,
+            interval=game.energy_gain_interval,
+            bonus=game.energy_bonus_per_unit
+        )
+        print(f"  gamspy           : {bold(cyan(str(int(g_score))))}")
+    except Exception as e:
+        print(red(f"  gamspy error     : {e}"))
     print()
 
 
@@ -160,7 +174,7 @@ def run(game: CrashOptimizer) -> None:
 
         # ── land ─────────────────────────────────────────────────────────────
         elif cmd in ("l", "land"):
-            _print_result(game.land())
+            _print_result(game.land(), game)
 
         # ── land backwards ────────────────────────────────────────────────────
         elif cmd in ("b", "back"):
@@ -169,7 +183,7 @@ def run(game: CrashOptimizer) -> None:
                 continue
             n = int(args[0])
             try:
-                _print_result(game.land_backwards(n))
+                _print_result(game.land_backwards(n), game)
             except ValueError as e:
                 print(red(f"  {e}"))
 
