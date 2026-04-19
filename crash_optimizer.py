@@ -35,7 +35,7 @@ class CrashOptimizer:
         starting_energy: int = 1,
         energy_gain_interval: int = 5,
         energy_gain_chance: float = 0.5,
-        energy_bonus_per_unit: int = 50,
+        energy_bonus_per_unit: Optional[int] = None,
         seed: Optional[int] = None,
     ) -> None:
         if starting_energy > max_energy:
@@ -45,19 +45,21 @@ class CrashOptimizer:
         self.max_energy = max_energy
         self.energy_gain_interval = energy_gain_interval
         self.energy_gain_chance = energy_gain_chance
-        self.energy_bonus_per_unit = energy_bonus_per_unit
 
         self._rng = random.Random(seed)
 
-        # Derive mean and range from the seed when not explicitly provided.
-        # Log-uniform distribution gives exponential density toward smaller values.
+        # Derive mean, range, and bonus from the seed when not explicitly provided.
+        # Log-uniform for mean gives exponential density toward smaller values.
         if score_mean is None:
             score_mean = math.exp(self._rng.uniform(math.log(50), math.log(100_000)))
         if score_range is None:
             score_range = self._rng.uniform(0.05, 1.0) * score_mean
+        if energy_bonus_per_unit is None:
+            energy_bonus_per_unit = max(1, round(self._rng.uniform(0.05, 0.20) * score_mean))
 
         self.score_mean = score_mean
         self.score_range = score_range
+        self.energy_bonus_per_unit = energy_bonus_per_unit
 
         # Normal distribution; score_range spans ~4 standard deviations (~95 %).
         score_std = score_range / 4.0
@@ -65,6 +67,9 @@ class CrashOptimizer:
             max(0, round(self._rng.gauss(score_mean, score_std)))
             for _ in range(num_craters)
         ]
+
+        # Best achievable: highest crater in this map + full energy bank.
+        self.max_possible_score = max(self._craters) + max_energy * energy_bonus_per_unit
 
         self.position: int = 0          # index of current crater (num_craters = mountain)
         self.energy: int = starting_energy
@@ -88,17 +93,19 @@ class CrashOptimizer:
         at_mountain = self.position >= self.num_craters
 
         return {
-            "position":            self.position,
-            "at_mountain":         at_mountain,
+            "position":             self.position,
+            "at_mountain":          at_mountain,
             "current_crater_score": (
                 self._craters[self.position] if not at_mountain else None
             ),
-            "energy":              self.energy,
-            "max_energy":          self.max_energy,
-            "craters_ahead":       max(0, self.num_craters - self.position - 1),
-            "craters_behind":      self.position,
-            "skipped_history":     list(self._craters[: self.position]),
-            "total_craters":       self.num_craters,
+            "energy":               self.energy,
+            "max_energy":           self.max_energy,
+            "energy_bonus_per_unit": self.energy_bonus_per_unit,
+            "craters_ahead":        max(0, self.num_craters - self.position - 1),
+            "craters_behind":       self.position,
+            "skipped_history":      list(self._craters[: self.position]),
+            "total_craters":        self.num_craters,
+            "max_possible_score":   self.max_possible_score,
         }
 
     # ── Actions ──────────────────────────────────────────────────────────────
@@ -228,11 +235,14 @@ class CrashOptimizer:
         self.game_over = True
 
         return {
-            "landed_at":        position,
-            "crater_score":     crater_score,
-            "energy_remaining": self.energy,
-            "energy_bonus":     energy_bonus,
-            "final_score":      self.final_score,
+            "landed_at":             position,
+            "crater_score":          crater_score,
+            "energy_remaining":      self.energy,
+            "energy_bonus_per_unit": self.energy_bonus_per_unit,
+            "energy_bonus":          energy_bonus,
+            "final_score":           self.final_score,
+            "max_possible_score":    self.max_possible_score,
+            "real_score":            min(1.0, self.final_score / self.max_possible_score),
         }
 
     def _spend_energy(self, amount: int) -> None:

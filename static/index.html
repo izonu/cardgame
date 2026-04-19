@@ -382,6 +382,10 @@ header {
   padding-top: 10px; font-size: 1.15rem; font-weight: bold;
 }
 .golabel { color: var(--dim); }
+.go-real { margin-top: 18px; }
+.go-real-label { font-size: .62rem; color: var(--dim); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.go-bar-track { height: 10px; background: var(--surf2); border-radius: 5px; overflow: hidden; border: 1px solid rgba(74,143,255,.2); }
+.go-bar-fill  { height: 100%; border-radius: 5px; transition: width 1s cubic-bezier(.22,1,.36,1); background: linear-gradient(to right, var(--accent), var(--green)); box-shadow: 0 0 10px var(--green); }
 .replay-btn {
   width: 100%; padding: 13px;
   border: 1px solid var(--green); border-radius: 6px;
@@ -766,6 +770,7 @@ async function doBack() {
 
 // ── Game over ──────────────────────────────────────────────────────────────
 function showGameOver(r) {
+  const pct = (r.real_score * 100).toFixed(1);
   const rows = document.getElementById('go-rows');
   rows.innerHTML = `
     <div class="gorow">
@@ -777,14 +782,27 @@ function showGameOver(r) {
       <span class="${sc(r.crater_score)}">${r.crater_score}</span>
     </div>
     <div class="gorow">
-      <span class="golabel">Energy bonus (${r.energy_remaining} × 50)</span>
+      <span class="golabel">Energy bonus (${r.energy_remaining} × ${r.energy_bonus_per_unit})</span>
       <span class="sg">+${r.energy_bonus}</span>
     </div>
     <div class="gorow total">
       <span class="golabel">Final score</span>
-      <span style="color:var(--accent)">${r.final_score}</span>
+      <span style="color:var(--accent)">${r.final_score} / ${r.max_possible_score}</span>
+    </div>
+    <div class="go-real">
+      <div class="go-real-label">
+        <span>Mission efficiency</span>
+        <span style="color:var(--green)">${pct}%</span>
+      </div>
+      <div class="go-bar-track">
+        <div class="go-bar-fill" id="go-bar" style="width:0%"></div>
+      </div>
     </div>`;
   document.getElementById('gameover').classList.add('show');
+  // Animate bar after paint
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.getElementById('go-bar').style.width = pct + '%';
+  }));
 }
 
 // ── Keyboard shortcuts ─────────────────────────────────────────────────────

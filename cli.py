@@ -96,16 +96,20 @@ def _print_result(result: dict) -> None:
     print(bold(white("  ║        MISSION COMPLETE      ║")))
     print(bold(white("  ╚══════════════════════════════╝")))
     print()
-    pos    = result["landed_at"]
-    crater = result["crater_score"]
-    bonus  = result["energy_bonus"]
-    total  = result["final_score"]
-    energy = result["energy_remaining"]
+    pos        = result["landed_at"]
+    crater     = result["crater_score"]
+    bonus      = result["energy_bonus"]
+    total      = result["final_score"]
+    energy     = result["energy_remaining"]
+    bpu        = result["energy_bonus_per_unit"]
+    real_pct   = result["real_score"] * 100
+    max_score  = result["max_possible_score"]
     print(f"  Landed at crater : {bold(str(pos + 1))}")
     print(f"  Crater score     : {bold(_score_colour(crater))}")
-    print(f"  Energy remaining : {energy}  ×  50  =  {bold(green(str(bonus)))}")
+    print(f"  Energy remaining : {energy}  ×  {bpu}  =  {bold(green(str(bonus)))}")
     print(f"  {'─' * 36}")
-    print(f"  Final score      : {bold(white(str(total)))}")
+    print(f"  Final score      : {bold(white(str(total)))}  /  {max_score}")
+    print(f"  Real score       : {bold(green(f'{real_pct:.1f}%'))}")
     print()
 
 
