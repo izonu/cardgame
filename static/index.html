@@ -111,8 +111,8 @@ header {
 #scene { flex: 1; position: relative; overflow: hidden; display: flex; justify-content: center; }
 
 #ship-container {
-  position: absolute; top: 50%; left: 50%;
-  transform: translate(-50%, -85%);
+  position: fixed; top: calc(50vh + 40px); left: 50%;
+  transform: translate(-50%, -50%);
   z-index: 100;
   pointer-events: none;
 }
@@ -137,12 +137,11 @@ header {
   to   { opacity: 1.0; transform: translateX(-50%) scale(1.3); }
 }
 
-#track-scroll { width: 100%; height: 100%; display: flex; justify-content: center; }
 #track {
+  position: absolute;
+  top: 0; left: 50%;
   display: flex; flex-direction: column;
   transition: transform .9s cubic-bezier(0.16, 1, 0.3, 1);
-  padding-top: 50vh;
-  padding-bottom: 50vh;
 }
 
 .citem {
@@ -151,7 +150,7 @@ header {
   justify-content: center; position: relative;
 }
 
-.cscore { font-size: 1.6rem; font-weight: 900; margin-bottom: 15px; letter-spacing: 2px; transition: 0.4s; }
+.cscore { font-size: 1.6rem; font-weight: 900; margin-bottom: 15px; letter-spacing: 2px; transition: 0.4s; position: relative; z-index: 2000; }
 .cshape {
   width: 200px; height: 60px; border-radius: 50%;
   background: radial-gradient(ellipse at 50% 30%, #2a1005, #120502);
@@ -293,7 +292,7 @@ header {
         </svg>
       </div>
     </div>
-    <div id="track-scroll"><div id="track"></div></div>
+    <div id="track"></div>
   </div>
 
   <div id="controls">
@@ -394,9 +393,9 @@ function updateUI() {
   }
 
   const fire = document.getElementById('meteor-fire');
-  const fireIntensity = Math.floor(pos/5);
-  fire.style.opacity = 0.6 + (fireIntensity * 0.08);
-  fire.style.transform = `translateX(-50%) scale(${1.2 + (fireIntensity * 0.15)})`;
+  const fireIntensity = Math.floor(pos / 5);
+  fire.style.opacity = 0.6 + fireIntensity * 0.08;
+  fire.style.transform = `translateX(-50%) scale(${1.2 + fireIntensity * 0.15})`;
 
   // Buttons
   document.getElementById('btn-skip').disabled = atMtn;
@@ -416,16 +415,16 @@ function renderTrack(pos) {
     const el = document.createElement('div');
     const isCurrent = (i === pos && !state.at_mountain);
     el.className = 'citem ' + (i < pos ? 'past' : (isCurrent ? 'current' : 'future'));
-    
+
     let s = '?';
     if (i < pos) s = history[i];
     else if (isCurrent) s = state.current_crater_score;
-    
+
     el.innerHTML = `<div class="cscore ${s !== '?' ? sc(s) : ''}">${s}</div><div class="cshape"></div><div class="cindex">LOC_${(i+1).toString().padStart(2,'0')}</div>`;
     track.appendChild(el);
   }
-  
-  const mtn = document.createElement('div'); 
+
+  const mtn = document.createElement('div');
   mtn.className = 'citem ' + (state.at_mountain ? 'current' : 'future');
   mtn.innerHTML = `<div class="cscore sr">MTN</div><div class="cshape" style="background:#444;"></div><div class="cindex">MTN</div>`;
   track.appendChild(mtn);
@@ -434,8 +433,10 @@ function renderTrack(pos) {
 }
 
 function scrollTrack(pos) {
-  const track = document.getElementById('track');
-  track.style.transform = `translateY(${-pos * CH}px)`;
+  const sceneTop = document.getElementById('scene').getBoundingClientRect().top;
+  // translate(-50%,Y): X centers the track, Y puts item[pos]'s center at 50vh
+  const Y = window.innerHeight / 2 - sceneTop - (pos + 0.5) * CH;
+  document.getElementById('track').style.transform = `translate(-50%, ${Y}px)`;
 }
 
 async function doSkip() {
@@ -493,6 +494,8 @@ function showGameOver(r) {
     sf.appendChild(s);
   }
 })();
+
+window.addEventListener('resize', () => { if (state) scrollTrack(state.position); });
 
 document.addEventListener('keydown', e => {
   if (!gameId || document.getElementById('start').style.display !== 'none') return;
