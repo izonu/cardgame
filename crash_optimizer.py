@@ -1,3 +1,4 @@
+import math
 import random
 from typing import Optional
 
@@ -28,8 +29,8 @@ class CrashOptimizer:
     def __init__(
         self,
         num_craters: int = 50,
-        score_mean: float = 500.0,
-        score_range: float = 800.0,
+        score_mean: Optional[float] = None,
+        score_range: Optional[float] = None,
         max_energy: int = 5,
         starting_energy: int = 1,
         energy_gain_interval: int = 5,
@@ -41,14 +42,22 @@ class CrashOptimizer:
             raise ValueError("starting_energy cannot exceed max_energy.")
 
         self.num_craters = num_craters
-        self.score_mean = score_mean
-        self.score_range = score_range
         self.max_energy = max_energy
         self.energy_gain_interval = energy_gain_interval
         self.energy_gain_chance = energy_gain_chance
         self.energy_bonus_per_unit = energy_bonus_per_unit
 
         self._rng = random.Random(seed)
+
+        # Derive mean and range from the seed when not explicitly provided.
+        # Log-uniform distribution gives exponential density toward smaller values.
+        if score_mean is None:
+            score_mean = math.exp(self._rng.uniform(math.log(50), math.log(100_000)))
+        if score_range is None:
+            score_range = self._rng.uniform(0.05, 1.0) * score_mean
+
+        self.score_mean = score_mean
+        self.score_range = score_range
 
         # Normal distribution; score_range spans ~4 standard deviations (~95 %).
         score_std = score_range / 4.0

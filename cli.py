@@ -225,8 +225,8 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Crash Optimizer CLI")
     parser.add_argument("--craters",  type=int,   default=50,   help="Number of craters (default 50)")
-    parser.add_argument("--mean",     type=float, default=500,  help="Score mean (default 500)")
-    parser.add_argument("--range",    type=float, default=800,  help="Score spread (default 800)")
+    parser.add_argument("--mean",     type=float, default=None, help="Score mean (default: derived from seed)")
+    parser.add_argument("--range",    type=float, default=None, help="Score spread (default: derived from seed)")
     parser.add_argument("--energy",   type=int,   default=5,    help="Max energy slots (default 5)")
     parser.add_argument("--start-e",  type=int,   default=1,    help="Starting energy (default 1)")
     parser.add_argument("--seed",     type=int,   default=None, help="RNG seed")

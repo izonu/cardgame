@@ -20,8 +20,8 @@ def new_game():
     try:
         game = CrashOptimizer(
             num_craters=d.get("num_craters", 50),
-            score_mean=d.get("score_mean", 500.0),
-            score_range=d.get("score_range", 800.0),
+            score_mean=d.get("score_mean"),
+            score_range=d.get("score_range"),
             max_energy=d.get("max_energy", 5),
             starting_energy=d.get("starting_energy", 1),
             seed=d.get("seed"),
