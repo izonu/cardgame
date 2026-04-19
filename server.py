@@ -53,6 +53,18 @@ def land():
         return err
     try:
         result = game.land()
+        
+        # Append gamspy optimal score safely
+        try:
+            from gamspy_solver import solve_optimal_score
+            result["gamspy_optimal_score"] = solve_optimal_score(
+                craters=game._craters, starting_energy=game.starting_energy,
+                max_energy=game.max_energy, interval=game.energy_gain_interval,
+                bonus=game.energy_bonus_per_unit
+            )
+        except Exception as e:
+            result["gamspy_error"] = str(e)
+            
         return jsonify({"result": result, "game_over": True})
     except Exception as e:
         return jsonify({"error": str(e)}), 400
@@ -66,6 +78,18 @@ def back():
     n = (request.json or {}).get("n", 1)
     try:
         result = game.land_backwards(n)
+        
+        # Append gamspy optimal score safely
+        try:
+            from gamspy_solver import solve_optimal_score
+            result["gamspy_optimal_score"] = solve_optimal_score(
+                craters=game._craters, starting_energy=game.starting_energy,
+                max_energy=game.max_energy, interval=game.energy_gain_interval,
+                bonus=game.energy_bonus_per_unit
+            )
+        except Exception as e:
+            result["gamspy_error"] = str(e)
+            
         return jsonify({"result": result, "game_over": True})
     except Exception as e:
         return jsonify({"error": str(e)}), 400
@@ -80,4 +104,4 @@ def _get_game():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(host="127.0.0.1", port=5000, debug=True)

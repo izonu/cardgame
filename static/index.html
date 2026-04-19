@@ -475,12 +475,20 @@ function msg(text, cls) {
 }
 
 function showGameOver(r) {
+  let gamspyExtra = '';
+  if (r.gamspy_optimal_score !== undefined) {
+    gamspyExtra = `<div style="color: #00ffff; margin-top: 5px;">GAMSPY_OPT: ${r.gamspy_optimal_score}</div>`;
+  } else if (r.gamspy_error) {
+    gamspyExtra = `<div class="sr" style="margin-top: 5px; font-size: 0.9rem;">GAMSPY_ERR: ${r.gamspy_error}</div>`;
+  }
+
   document.getElementById('go-rows').innerHTML = `
     <div style="text-align:left; gap:15px; display:flex; flex-direction:column; font-family:monospace; font-size: 1.2rem;">
       <div>LAND_ZONE: CRATER ${r.landed_at + 1}</div>
       <div>CRATER_VAL: <span class="${sc(r.crater_score)}">${r.crater_score}</span></div>
       <div>E_BONUS: +${r.energy_bonus}</div>
       <div style="border-top:2px solid var(--accent); padding-top:15px; font-weight:bold; font-size: 1.5rem;">FINAL_SCORE: ${r.final_score}</div>
+      ${gamspyExtra}
     </div>`;
   document.getElementById('gameover').classList.add('show');
 }
