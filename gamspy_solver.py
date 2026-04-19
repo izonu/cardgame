@@ -54,7 +54,14 @@ def solve_optimal_score(
     one_land_eq[...] = Sum(i, x[i]) == 1
     
     # 6. Model definition and quietly solving
-    crash_model = Model(m, name="crash_model", equations=[obj_eq, one_land_eq], problem="MIP", sense=Sense.MAX)
+    crash_model = Model(
+        m, 
+        name="crash_model", 
+        equations=[obj_eq, one_land_eq], 
+        problem="MIP", 
+        sense=Sense.MAX,
+        objective=z
+    )
     dummy_out = io.StringIO()
     crash_model.solve(output=dummy_out)
     
